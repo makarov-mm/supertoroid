@@ -119,7 +119,13 @@ static PFNGLVERTEXATTRIBPOINTERPROC     glVertexAttribPointer;
 static PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB;
 static PFNWGLSWAPINTERVALEXTPROC         wglSwapIntervalEXT;
 
-#define LOAD_GL(type, name) name = (type)wglGetProcAddress(#name); if(!name) { MessageBoxA(0, "Failed to load " #name, "GL Error", MB_OK); return false; }
+static PROC getExtension(const char* name) {
+    const PROC proc = wglGetProcAddress(name);
+    const auto address = reinterpret_cast<INT_PTR>(proc);
+    return address >= -1 && address <= 3 ? nullptr : proc;
+}
+
+#define LOAD_GL(type, name) name = (type)getExtension(#name); if(!name) { MessageBoxA(0, "Failed to load " #name, "GL Error", MB_OK); return false; }
 
 // ---- Math ----
 struct Vec3 { float x, y, z; };
@@ -403,7 +409,7 @@ static bool loadGLProcs() {
     LOAD_GL(PFNGLDELETEBUFFERSPROC, glDeleteBuffers);
     LOAD_GL(PFNGLENABLEVERTEXATTRIBARRAYPROC, glEnableVertexAttribArray);
     LOAD_GL(PFNGLVERTEXATTRIBPOINTERPROC, glVertexAttribPointer);
-    wglSwapIntervalEXT = (PFNWGLSWAPINTERVALEXTPROC)wglGetProcAddress("wglSwapIntervalEXT");
+    wglSwapIntervalEXT = (PFNWGLSWAPINTERVALEXTPROC)getExtension("wglSwapIntervalEXT");
     return true;
 }
 
@@ -642,7 +648,7 @@ static bool createGLContext() {
     HGLRC dummy = wglCreateContext(g_app.hdc);
     wglMakeCurrent(g_app.hdc, dummy);
 
-    wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC) wglGetProcAddress("wglCreateContextAttribsARB");
+    wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC) getExtension("wglCreateContextAttribsARB");
 
     if (!wglCreateContextAttribsARB) {
         MessageBoxA(0, "wglCreateContextAttribsARB not found", "Error", MB_OK);
